@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#08080a">
+<title>Rewind Video (dark): a 3D video store in your browser</title>
+<meta name="description" content="Walk through a tiny 3D video rental store at night. Built with Three.js, fully procedural.">
+<style>
+  :root{--red:#e11d2a;--red2:#8e0e16;--glass:rgba(10,10,12,.5);--line:rgba(255,255,255,.16);--mono:"SF Mono",ui-monospace,Menlo,Consolas,"Liberation Mono",monospace}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#08080a;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",system-ui,sans-serif;color:#f4f4f5;touch-action:none;overscroll-behavior:none}
+  canvas{display:block;width:100%;height:100%;outline:none}
+  #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 38%,rgba(0,0,0,.78) 100%)}
+  #grain{position:fixed;inset:-50%;pointer-events:none;opacity:.09;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");animation:gr 1s steps(4) infinite}
+  @keyframes gr{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+  #redglow{position:fixed;left:0;right:0;bottom:0;height:30vh;pointer-events:none;background:radial-gradient(ellipse at 50% 120%,rgba(225,29,42,.28),transparent 70%)}
+  .glass{background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 50px rgba(0,0,0,.45)}
+  .mono{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em}
+  #tl{position:fixed;top:calc(env(safe-area-inset-top) + 18px);left:22px;font-size:12px;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+  #tl .play{opacity:.55;font-size:13px;margin-bottom:10px;letter-spacing:.16em}
+  #tl .play i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:8px;box-shadow:0 0 10px var(--red);animation:blink 1.6s infinite}
+  @keyframes blink{50%{opacity:.25}}
+  #secnav{color:#b9b9bf;font-size:11px;white-space:nowrap}
+  #secnav b{color:#fff;font-weight:600;margin:0 10px}
+  #tr{position:fixed;top:calc(env(safe-area-inset-top) + 18px);right:22px;font-size:15px;font-weight:600;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+  #logo{position:fixed;left:22px;bottom:calc(env(safe-area-inset-bottom) + 20px);pointer-events:none;font-size:12px;letter-spacing:.3em;color:#fff;opacity:.85}
+  #logo span{color:var(--red)}
+  #hint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);pointer-events:none;transition:opacity .6s;white-space:nowrap}
+  #hint span{display:block;padding:10px 18px;border-radius:999px;font-size:11px;color:#ddd}
+  #nav{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 72px);display:flex;flex-direction:column;gap:10px}
+  #nav button{width:50px;height:50px;border-radius:50%;color:#fff;font-size:15px;touch-action:none;user-select:none;cursor:pointer}
+  #nav button:active{background:var(--red);border-color:var(--red)}
+  #card{position:fixed;right:max(24px,4vw);top:50%;transform:translate(120%,-50%);width:min(520px,calc(100vw - 48px));border-radius:24px;padding:28px 30px 24px;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .4s;opacity:0;pointer-events:none;touch-action:pan-y}
+  #card.open{transform:translate(0,-50%);opacity:1;pointer-events:auto}
+  .k{font-size:11px;color:#a8a8b0}
+  #card h2{margin:12px 0 10px;font-family:var(--mono);font-weight:500;font-size:clamp(20px,2.1vw,30px);line-height:1.15;letter-spacing:.04em;text-transform:uppercase;color:#fff}
+  #card hr{border:0;border-top:1px dashed rgba(255,255,255,.3);margin:16px 0}
+  .rows{display:grid;grid-template-columns:96px 1fr;gap:9px 12px;margin:0;font-family:var(--mono);font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+  .rows dt{color:#e8404b}.rows dd{margin:0;color:#f2f2f3;word-break:break-word}
+  #c-blurb{font-size:13.5px;line-height:1.55;color:#cfcfd4;margin:14px 0 0;font-family:-apple-system,"SF Pro Text","Inter",system-ui,sans-serif}
+  .row{display:flex;gap:10px;margin-top:20px}
+  .row button{flex:1;padding:13px;border-radius:14px;font-weight:600;font-size:12px;cursor:pointer;color:#fff;font-family:var(--mono);letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--line);background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .row .primary{background:linear-gradient(180deg,#ef2c39,#a60f19);border-color:rgba(255,255,255,.28);box-shadow:0 8px 24px rgba(225,29,42,.35)}
+  @media (max-width:800px){
+    #card{right:auto;left:50%;top:auto;bottom:calc(env(safe-area-inset-bottom) + 10px);width:calc(100vw - 20px);transform:translate(-50%,130%);padding:18px 18px 16px;border-radius:22px;max-height:48vh;overflow:auto}
+    #card.open{transform:translate(-50%,0)}
+    #card h2{font-size:19px;margin:8px 0 6px}#card hr{margin:10px 0}.rows{font-size:11.5px;gap:6px 10px;grid-template-columns:70px 1fr}
+    #c-blurb{font-size:12.5px;margin-top:10px}.row{margin-top:14px}
+    #tl{left:14px}#tr{right:14px}#secnav{font-size:9.5px}#secnav b{margin:0 6px}
+    #logo{display:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="redglow"></div><div id="vig"></div><div id="grain"></div>
+<div id="tl" class="mono"><div class="play"><i></i>PLAY</div><div id="secnav">&#9664; <span id="sp"></span><b id="sc"></b><span id="sn"></span> &#9654;</div></div>
+<div id="tr" class="mono">SP <span id="timer">0:00:00</span></div>
+<div id="logo" class="mono">REWIND<span>/</span>VIDEO</div>
+<div id="hint"><span class="glass mono">Scroll or swipe to walk &middot; tap a tape</span></div>
+<div id="nav"><button class="glass" id="fwd" aria-label="Walk forward">&#9650;</button><button class="glass" id="back" aria-label="Walk back">&#9660;</button></div>
+<div id="card" class="glass">
+  <div class="k mono">TAPE INFO &middot; <span id="c-code"></span></div>
+  <h2 id="c-title"></h2>
+  <div class="k mono">LAST RENTED <span id="c-last"></span></div>
+  <hr>
+  <dl class="rows" id="c-rows"></dl>
+  <p id="c-blurb"></p>
+  <div class="row"><button id="c-back">Put it back</button><button class="primary" id="c-rent">Rent it</button></div>
+</div>
+<script type="module" src="./main.js"></script>
+<a href="../" style="position:fixed;left:24px;bottom:46px;font:10px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#aaa;text-decoration:none">LIGHT MODE</a>
+</body>
+</html>
