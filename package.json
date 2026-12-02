@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "A procedural 3D video rental store built with Three.js. Walk the aisles, pick up a tape, rent it.",
   "private": false,
+  "author": "Mostafa Medhat (https://github.com/MostafaMedhat19)",
   "license": "MIT",
   "scripts": { "start": "npx --yes serve public" },
   "keywords": ["threejs","webgl","3d","video-store","procedural"]

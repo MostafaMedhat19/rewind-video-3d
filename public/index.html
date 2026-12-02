@@ -9,6 +9,7 @@
 <meta property="og:title" content="Rewind Video: a 3D video store in your browser">
 <meta property="og:description" content="Walk the aisles, pick up a tape, rent it. A procedural Three.js shop that runs on phones too.">
 <meta property="og:type" content="website">
+<meta name="author" content="Mostafa Medhat">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c1191c'/%3E%3Cpath d='M10 8l14 8-14 8z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   @font-face{font-family:"thmanyah sans";font-weight:400;src:url(fonts/r.woff2) format("woff2");font-display:swap}
@@ -60,6 +61,8 @@
 
   #mode{position:fixed;left:24px;bottom:calc(env(safe-area-inset-bottom) + 46px);font-size:10px;letter-spacing:.2em;color:var(--muted);text-decoration:none;opacity:.8}#mode:hover{color:var(--red);opacity:1}
   @media (max-width:800px){#mode{display:none}}
+  #by{position:fixed;left:24px;bottom:calc(env(safe-area-inset-bottom) + 68px);font-size:10px;letter-spacing:.16em;color:var(--muted);text-decoration:none;opacity:.85}#by b{color:var(--ink);font-weight:700}#by:hover{color:var(--red)}
+  @media (max-width:800px){#by{left:14px;bottom:calc(env(safe-area-inset-bottom) + 74px);font-size:9px}}
 </style>
 </head>
 <body>
@@ -67,6 +70,7 @@
 <div id="vig"></div>
 <div id="dock" class="mono"><div class="play"><i></i>PLAY</div><div id="secnav">&#9664; <span id="sp"></span><b id="sc"></b><span id="sn"></span> &#9654;</div><div id="tr">SP <span id="timer">0:00:00</span></div></div>
 <div id="logo" class="mono">REWIND<span>/</span>VIDEO</div>
+<a id="by" class="mono" href="https://github.com/MostafaMedhat19" target="_blank" rel="noopener">BY <b>MOSTAFA MEDHAT</b></a>
 <a id="mode" class="mono" href="dark/">DARK MODE</a>
 <div id="hint"><span class="glass mono">Scroll or swipe to walk &middot; tap a tape</span></div>
 <div id="nav"><button class="glass" id="fwd" aria-label="Walk forward">&#9650;</button><button class="glass" id="back" aria-label="Walk back">&#9660;</button></div>

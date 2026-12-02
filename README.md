@@ -136,6 +136,10 @@ Contributions are welcome: code, bug reports, design ideas and mobile testing al
 
 Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
 
+## Author
+
+Rewind Video is designed and built by **[Mostafa Medhat](https://github.com/MostafaMedhat19)**. Community contributions are welcome and stay credited through Git history.
+
 ## Star history
 
 <div align="center">
