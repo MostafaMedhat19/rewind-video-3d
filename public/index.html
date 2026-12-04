@@ -30,6 +30,7 @@
   @keyframes blink{50%{opacity:.25}}
   #secnav{color:#a9a9b0;font-size:11px}
   #secnav b{color:#fff;font-weight:700;margin:0 9px}
+  #secnav span{pointer-events:auto;cursor:pointer}
   #tr{font-size:12px;font-weight:600;color:#fff}
   #logo{position:fixed;left:24px;bottom:calc(env(safe-area-inset-bottom) + 22px);pointer-events:none;font-size:13px;letter-spacing:.3em;font-weight:700;color:var(--ink)}
   #logo span{color:var(--red)}
@@ -60,7 +61,9 @@
   }
 
   #mode{position:fixed;left:24px;bottom:calc(env(safe-area-inset-bottom) + 46px);font-size:10px;letter-spacing:.2em;color:var(--muted);text-decoration:none;opacity:.8}#mode:hover{color:var(--red);opacity:1}
-  @media (max-width:800px){#mode{display:none}}
+  #rc{position:fixed;left:24px;bottom:calc(env(safe-area-inset-bottom) + 90px);font-size:10px;letter-spacing:.2em;color:var(--muted);opacity:.85}
+  #rc b{color:var(--ink);font-weight:700}
+  @media (max-width:800px){#mode{left:14px;bottom:calc(env(safe-area-inset-bottom) + 90px);font-size:9px}#rc{left:14px;bottom:calc(env(safe-area-inset-bottom) + 106px);font-size:9px}}
   #by{position:fixed;left:24px;bottom:calc(env(safe-area-inset-bottom) + 68px);font-size:10px;letter-spacing:.16em;color:var(--muted);text-decoration:none;opacity:.85}#by b{color:var(--ink);font-weight:700}#by:hover{color:var(--red)}
   @media (max-width:800px){#by{left:14px;bottom:calc(env(safe-area-inset-bottom) + 74px);font-size:9px}}
 </style>
@@ -72,6 +75,7 @@
 <div id="logo" class="mono">REWIND<span>/</span>VIDEO</div>
 <a id="by" class="mono" href="https://github.com/MostafaMedhat19" target="_blank" rel="noopener">BY <b>MOSTAFA MEDHAT</b></a>
 <a id="mode" class="mono" href="dark/">DARK MODE</a>
+<div id="rc" class="mono">OUT <b id="rcount">0</b></div>
 <div id="hint"><span class="glass mono">Scroll or swipe to walk &middot; tap a tape</span></div>
 <div id="nav"><button class="glass" id="fwd" aria-label="Walk forward">&#9650;</button><button class="glass" id="back" aria-label="Walk back">&#9660;</button></div>
 <div id="card" class="glass">

@@ -289,7 +289,7 @@ for (const s of [-1, 1]) {
   for (const ry of ROWS_Y) {
     for (let z = 0.4; z > -LEN + 0.6; z -= TW + 0.012) {
       if (rr() < 0.05) continue;
-      const genre = Math.min(GENRES.length - 1, Math.floor((-z + 0.2) / SEC_LEN));
+      const genre = Math.max(0, Math.min(GENRES.length - 1, Math.floor((-z + 0.2) / SEC_LEN)));
       slots.push({ s, ry, z, genre, cover: genre * PER + Math.floor(rr() * PER), pull: rr() < 0.08 ? 0.03 + rr() * 0.03 : 0, jr: (rr() - 0.5) * 0.04 });
     }
   }
@@ -309,6 +309,20 @@ slots.forEach((sl, i) => {
 });
 tapes.frustumCulled = false;
 scene.add(tapes);
+
+// ---------- rentals (saved in the browser) ----------
+const RKEY = 'rewind-rentals';
+let rentals = {};
+try { rentals = JSON.parse(localStorage.getItem(RKEY) || '{}') || {}; } catch (e) { rentals = {}; }
+const saveRentals = () => { try { localStorage.setItem(RKEY, JSON.stringify(rentals)); } catch (e) {} };
+const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+for (const key of Object.keys(rentals)) { const ri = +key; if (ri >= 0 && ri < slots.length) tapes.setMatrixAt(ri, HIDDEN); }
+tapes.instanceMatrix.needsUpdate = true;
+function updateRentals() {
+  const c = document.getElementById('rcount');
+  if (c) c.textContent = Object.keys(rentals).length;
+}
+updateRentals();
 
 // hero (the pulled-out tape)
 const heroGeo = new THREE.BoxGeometry(TW, TH, TD);
@@ -350,11 +364,20 @@ window.addEventListener('wheel', (e) => {
   if (state !== 'idle') return;
   zTarget = clampZ(zTarget - e.deltaY * 0.012); hideHint();
 }, { passive: false });
+function sectionJump(dir) {
+  if (state !== 'idle') return;
+  const cur = Math.floor((0.2 - zTarget) / SEC_LEN); // -1 while at the entrance
+  const t = cur + dir;
+  zTarget = t < 0 ? START_Z : clampZ(0.2 - (Math.min(GENRES.length - 1, t) + 0.5) * SEC_LEN);
+  hideHint();
+}
 for (const [id, dir] of [['fwd', 1], ['back', -1]]) {
   const b = document.getElementById(id);
-  b.addEventListener('pointerdown', (e) => { e.stopPropagation(); holdDir = dir; hideHint(); });
+  let downAt = 0, zAtDown = START_Z;
+  b.addEventListener('pointerdown', (e) => { e.stopPropagation(); downAt = performance.now(); zAtDown = zTarget; holdDir = dir; hideHint(); });
   const up = () => { holdDir = 0; };
-  b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+  b.addEventListener('pointerup', () => { if (holdDir === dir && performance.now() - downAt < 260) sectionJump(dir); up(); });
+  b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
 }
 
 let hintHidden = false;
@@ -427,8 +450,10 @@ function setHero(pos, quat, scale) {
 }
 function openTape(i) {
   const sl = slots[i];
+  const m = sl ? catalog[sl.cover] : null;
+  if (!m) return;
   sel = { i, sl };
-  heroCell.array[0] = 0; heroCell.needsUpdate = true; paintHero(catalog[sl.cover]);
+  heroCell.array[0] = 0; heroCell.needsUpdate = true; paintHero(m);
   origMat[i].decompose(_p, _q, _s);
   const from = { pos: _p.clone(), quat: _q.clone(), scale: 1 };
   // hide shelf copy
@@ -437,7 +462,7 @@ function openTape(i) {
   heroYaw = 0; heroPitch = 0;
   state = 'in'; hideHint();
   anim = { t: 0, dur: 0.85, from };
-  showCard(catalog[sl.cover], sl);
+  showCard(m, sl);
 }
 function closeTape() {
   if (state !== 'open') return;
@@ -471,7 +496,7 @@ function updateHero(dt) {
     if (anim.t >= anim.dur) {
       if (state === 'in') { state = 'open'; card.classList.add('open'); }
       else {
-        tapes.setMatrixAt(sel.i, origMat[sel.i]); tapes.instanceMatrix.needsUpdate = true;
+        if (!rentals[sel.i]) { tapes.setMatrixAt(sel.i, origMat[sel.i]); tapes.instanceMatrix.needsUpdate = true; }
         hero.visible = false; state = 'idle'; sel = null;
       }
     }
@@ -485,6 +510,8 @@ function updateHero(dt) {
 }
 
 function showCard(m, sl) {
+  const rb = document.getElementById('c-rent');
+  rb.textContent = 'Rent it'; rb.disabled = false;
   const shelf = ROWS_Y.indexOf(sl.ry) + 1;
   const code = `FP${m.g + 1}-C${(m.id * 7) % 90 + 10}`;
   document.getElementById('c-code').textContent = code;
@@ -503,25 +530,41 @@ function showCard(m, sl) {
     ['Status', 'On shelf'],
   ];
   const dl = document.getElementById('c-rows'); dl.textContent = '';
-  for (const [k, v] of rows) { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); }
+  for (const [k, v] of rows) { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; if (k === 'Status') dd.id = 'c-status'; dl.append(dt, dd); }
   document.getElementById('c-blurb').textContent = m.blurb;
 }
 document.getElementById('c-back').addEventListener('click', (e) => { e.stopPropagation(); closeTape(); });
 document.getElementById('c-rent').addEventListener('click', (e) => {
   e.stopPropagation();
-  const b = e.currentTarget; b.textContent = 'Reserved'; setTimeout(() => { b.textContent = 'Rent it'; }, 1500);
+  if (!sel || rentals[sel.i]) return;
+  const m = catalog[sel.sl.cover];
+  if (!m) return;
+  const due = new Date(Date.now() + 5 * 864e5);
+  rentals[sel.i] = { t: m.title, due: due.toISOString().slice(0, 10) };
+  saveRentals(); updateRentals();
+  const b = e.currentTarget; b.textContent = 'Rented'; b.disabled = true;
+  const st = document.getElementById('c-status');
+  if (st) st.textContent = 'Rented, due ' + due.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
 });
 card.addEventListener('pointerdown', (e) => e.stopPropagation());
 
 // ---------- loop ----------
 const spEl = document.getElementById('sp'), scEl = document.getElementById('sc'), snEl = document.getElementById('sn'), timerEl = document.getElementById('timer');
+let curSec = 0;
+function goToSection(t) {
+  if (state !== 'idle') return;
+  t = Math.max(0, Math.min(GENRES.length - 1, t));
+  zTarget = clampZ(0.2 - (t + 0.5) * SEC_LEN); hideHint();
+}
+spEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); goToSection(curSec - 1); });
+snEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); goToSection(curSec + 1); });
 const t0 = performance.now(); let lastLabel = '';
 let prev = performance.now();
 function tick(now) {
   const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
   if (state === 'idle') {
     const f = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0) + holdDir;
-    if (f) { zTarget = clampZ(zTarget - f * 3.2 * dt); hideHint(); }
+    if (f) { zTarget = clampZ(zTarget - f * 6.5 * dt); hideHint(); }
     const t = (keys.ArrowLeft || keys.KeyA ? 1 : 0) - (keys.ArrowRight || keys.KeyD ? 1 : 0);
     if (t) yawTarget = Math.max(-0.9, Math.min(0.9, yawTarget + t * 1.6 * dt));
     else if (!ptr) yawTarget *= 1 - Math.min(1, dt * 0.8);
@@ -538,7 +581,7 @@ function tick(now) {
   const sec = Math.max(0, Math.min(GENRES.length - 1, Math.floor((-z + 0.2) / SEC_LEN)));
   const label = GENRES[sec].name;
   if (label !== lastLabel) {
-    lastLabel = label;
+    lastLabel = label; curSec = sec;
     spEl.textContent = sec > 0 ? GENRES[sec - 1].name : '';
     scEl.textContent = label;
     snEl.textContent = sec < GENRES.length - 1 ? GENRES[sec + 1].name : '';

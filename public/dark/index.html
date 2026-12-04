@@ -24,6 +24,7 @@
   @keyframes blink{50%{opacity:.25}}
   #secnav{color:#b9b9bf;font-size:11px;white-space:nowrap}
   #secnav b{color:#fff;font-weight:600;margin:0 10px}
+  #secnav span{pointer-events:auto;cursor:pointer}
   #tr{position:fixed;top:calc(env(safe-area-inset-top) + 18px);right:22px;font-size:15px;font-weight:600;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.8)}
   #logo{position:fixed;left:22px;bottom:calc(env(safe-area-inset-bottom) + 20px);pointer-events:none;font-size:12px;letter-spacing:.3em;color:#fff;opacity:.85}
   #logo span{color:var(--red)}
@@ -71,6 +72,7 @@
   <div class="row"><button id="c-back">Put it back</button><button class="primary" id="c-rent">Rent it</button></div>
 </div>
 <script type="module" src="./main.js"></script>
+<div id="rc" style="position:fixed;left:24px;bottom:90px;font:10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#aaa">OUT <b id="rcount" style="color:#fff">0</b></div>
 <a href="../" style="position:fixed;left:24px;bottom:46px;font:10px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#aaa;text-decoration:none">LIGHT MODE</a>
 <a href="https://github.com/MostafaMedhat19" target="_blank" rel="noopener" style="position:fixed;left:24px;bottom:68px;font:10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#aaa;text-decoration:none">BY <b style="color:#fff">MOSTAFA MEDHAT</b></a>
 </body>
